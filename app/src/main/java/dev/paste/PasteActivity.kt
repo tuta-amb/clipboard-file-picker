@@ -51,29 +51,37 @@ class PasteActivity : Activity() {
         for (i in 0 until clip.itemCount) {
             val item = clip.getItemAt(i)
             val uri = item.uri
-            if (uri != null) {
-                if (uri.scheme != "content") continue
+            var added = false
+            if (uri != null && uri.scheme == "content") {
+                var readErr = false
                 val type = try {
                     contentResolver.getType(uri)
                 } catch (e: Exception) {
-                    sawReadError = true
+                    readErr = true
                     null
-                } ?: clip.description.takeIf { it.mimeTypeCount > 0 }?.getMimeType(0) ?: "application/octet-stream"
-                if (matches(filters, type)) results.add(uri to type)
-            } else {
+                } ?: itemFallbackType(clip)
+                if (readErr) sawReadError = true
+                if (matches(filters, type)) {
+                    results.add(uri to type)
+                    added = true
+                }
+            }
+            // Non-content URIs (file://, http) are never passed through; fall back to the item's text.
+            if (!added && (uri == null || uri.scheme != "content")) {
                 val html = item.htmlText
                 val text = item.text?.toString()
-                val (body, type) = when {
-                    text != null && matches(filters, "text/plain") -> text to "text/plain"
-                    html != null && matches(filters, "text/html") -> html to "text/html"
-                    text != null && matches(filters, "text/*") -> text to "text/plain"
-                    else -> continue
+                val choice = when {
+                    !text.isNullOrEmpty() && matches(filters, "text/plain") -> text to "text/plain"
+                    !html.isNullOrEmpty() && matches(filters, "text/html") -> html to "text/html"
+                    !text.isNullOrEmpty() && matches(filters, "text/*") -> text to "text/plain"
+                    else -> null
                 }
-                if (body.isEmpty()) continue
-                try {
-                    results.add(TextProvider.write(this, body, type) to type)
-                } catch (e: Exception) {
-                    sawReadError = true
+                if (choice != null) {
+                    try {
+                        results.add(TextProvider.write(this, choice.first, choice.second) to choice.second)
+                    } catch (e: Exception) {
+                        sawReadError = true
+                    }
                 }
             }
             if (!multiple && results.isNotEmpty()) break
@@ -90,6 +98,16 @@ class PasteActivity : Activity() {
         out.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         setResult(RESULT_OK, out)
         finish()
+    }
+
+    /** Best guess when the provider cannot report a type: first real clip MIME type, never the uri-list marker. */
+    private fun itemFallbackType(clip: ClipData): String {
+        val d = clip.description
+        for (i in 0 until d.mimeTypeCount) {
+            val t = d.getMimeType(i)
+            if (t != "text/uri-list" && !t.startsWith("text/vnd.android.intent")) return t
+        }
+        return "application/octet-stream"
     }
 
     private fun acceptedTypes(): List<String> {

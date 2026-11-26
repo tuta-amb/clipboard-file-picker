@@ -37,6 +37,7 @@ class TextProvider : ContentProvider() {
 
     private fun resolve(uri: Uri): File? {
         val name = uri.lastPathSegment ?: return null
+        if (uri.pathSegments.size != 1) return null
         val base = dir(context!!).canonicalFile
         val f = File(base, name).canonicalFile
         return if (f.parentFile == base && f.isFile) f else null
