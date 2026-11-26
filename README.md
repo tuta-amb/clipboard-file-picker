@@ -9,3 +9,7 @@ Android file picker entry that returns what's on your clipboard. Show up in any 
 - Handles GET_CONTENT and OPEN_DOCUMENT.
 
 Build: `gradle :app:assembleDebug` (or grab the APK from the Actions artifact). Inspired by Evidlo/pastefromclipboard, rewritten from scratch.
+
+## Install
+
+Download `paste-<version>.apk` from the latest release, check it against the `.sha256` file, and sideload it. Releases are signed with a fixed key, so updates install over older versions.
