@@ -13,3 +13,7 @@ Build: `gradle :app:assembleDebug` (or grab the APK from the Actions artifact). 
 ## Install
 
 Download `paste-<version>.apk` from the latest release, check it against the `.sha256` file, and sideload it. Releases are signed with a fixed key, so updates install over older versions.
+
+## Slop disclaimer
+
+This repo is AI-generated slop, written commit-by-commit by an AI assistant at the account owner's request. Tested in CI on an Android 11 emulator only; not exercised on real hardware or against real third-party clipboard sources. It works, but read the code before you trust it. It's short.
